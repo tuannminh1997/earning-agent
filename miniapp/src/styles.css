@@ -1,0 +1,465 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * Keep every @import in this top block. Web fonts load via <link> in src/routes/__root.tsx.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design system — Aqua Splash (PANTONE 14-4812 TCX, the 2027 colour of the year).
+ *
+ * LIGHT is the default theme: white/aqua surfaces with the aqua brand as the dominant colour
+ * ("Statement" commitment level). DARK is the same palette inverted for night use, toggled from
+ * Cài đặt. Every brand effect (glow, gradients, shimmer, page wash, shadow) stays inside the
+ * same aqua hue band (193-220) in BOTH themes, so the surface always reads as one colour.
+ */
+
+@theme inline {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  /* Selected chip/tile behind an active option (agent picker, segmented control). It must read
+     as CHOSEN at a glance, so it is a full step away from `--background` (~14 luminance points)
+     instead of `--surface-2`, which sits within 2 points of it on the light theme. */
+  --color-selected: var(--selected);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  /* Brand used as TEXT (links, labels, icons): darkened on light so it clears 4.5:1. */
+  --color-primary-ink: var(--primary-ink);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-glow: var(--primary-glow);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-long: var(--long);
+  --color-short: var(--short);
+  --color-warning: var(--warning);
+  /* Agent "đang bật" (ON) — an ALIAS of the palette's only green, `--long`. No new
+     colour is introduced: the state badge must not start a second green. */
+  --color-success: var(--success);
+  --color-scan: var(--scan);
+  --color-pending: var(--pending);
+  --color-locked: var(--locked);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  /* Scrim behind every popup: SOLID, never translucent. A 70 % aqua scrim let the page's
+     text and cards show through on the light theme, which read as clutter behind the sheet. */
+  --color-overlay: var(--overlay);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* ── LIGHT (default) ─────────────────────────────────────────────────────────── */
+:root {
+  --radius: 0.75rem;
+
+  /* "Statement" commitment: the aqua is the SURFACE, not just an accent. The body is a clear
+     aqua wash, chrome (nav/surface) a step deeper, and cards stay near-white so the numbers
+     carry. Card vs background must stay visibly apart (luminance gap ~20 points). */
+  --background: oklch(0.905 0.052 199);
+  --foreground: oklch(0.23 0.028 208);
+  /* Cards are NOT pure white any more, but they must still read as WHITE panels: the aqua
+     wash is the SAME subtle recipe the "Số dư khả dụng" panel uses (14% / 8%), not a strong
+     tint — a 30% wash turned a short card into a solid aqua block. */
+  --card: oklch(0.975 0.019 199);
+  --card-foreground: var(--foreground);
+  --surface: oklch(0.945 0.038 199);
+  --surface-2: oklch(0.895 0.058 199);
+  /* The selected agent tile: 14 luminance points below the page (~1.22:1 contrast ratio —
+     visibly "pressed") while `--foreground` on it still clears 10.5:1 and `--muted-foreground`
+     4.4:1, i.e. every label inside a selected tile stays AA. */
+  --selected: oklch(0.84 0.08 199);
+  --popover: oklch(0.995 0.006 199);
+  --popover-foreground: var(--foreground);
+
+  /* Brand = PANTONE 14-4812 TCX "Aqua Splash" (#85CED1).
+     `--primary-ink` is the SAME hue darkened until it passes 4.5:1 as text on the aqua wash. */
+  --primary: oklch(0.805 0.073 199.1);
+  --primary-ink: oklch(0.45 0.11 221);
+  --primary-glow: oklch(0.88 0.07 195);
+  --primary-foreground: oklch(0.235 0.03 205);
+  --secondary: oklch(0.93 0.042 199);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.93 0.042 199);
+  --muted-foreground: oklch(0.46 0.03 205);
+  --subtle-foreground: oklch(0.58 0.025 203);
+  --accent: oklch(0.9 0.055 199);
+  --accent-foreground: var(--foreground);
+
+  /* Semantic colours darkened for the aqua surface (same hues as dark, lower lightness). */
+  --long: oklch(0.45 0.15 158);
+  --short: oklch(0.48 0.195 22);
+  --warning: oklch(0.48 0.135 70);
+  --success: var(--long);
+  --scan: oklch(0.48 0.125 85);
+  --pending: oklch(0.48 0.145 50);
+  --locked: oklch(0.48 0.16 300);
+  --destructive: var(--short);
+  --destructive-foreground: oklch(0.99 0 0);
+
+  --border: oklch(0.23 0.028 208 / 14%);
+  --border-strong: oklch(0.23 0.028 208 / 22%);
+  --input: oklch(0.23 0.028 208 / 18%);
+  --ring: oklch(0.45 0.11 221 / 55%);
+  /* Popup scrim: a DIM + BLUR wash over the page so the sheet reads as floating above it. It is
+     deliberately translucent — an opaque scrim hid the tab entirely, which made a dialog feel
+     like a page swap. The panel itself stays opaque (`bg-popover`), so nothing shows through the
+     sheet; only the page behind it is veiled. 45 % ink over the aqua drops the page's luminance
+     51 % (card vs scrim 3.3:1), plenty to separate the floating panel. */
+  --overlay: oklch(0.23 0.028 208 / 45%);
+
+  --gradient-brand: linear-gradient(95deg, oklch(0.795 0.085 208), oklch(0.86 0.075 193));
+  /* The card blend: EXACTLY the recipe `--gradient-hero` uses on the balance panel
+     (14% brand + 8% glow, radial from the corner). Matching numbers is the point — the owner
+     asked for "hiệu ứng blend như ở bảng số dư khả dụng", and a heavier wash made short cards
+     look like solid aqua blocks. */
+  --gradient-card: radial-gradient(
+      120% 80% at 0% 0%,
+      oklch(0.805 0.073 199.1 / 14%),
+      transparent 60%
+    ),
+    radial-gradient(90% 70% at 100% 0%, oklch(0.88 0.07 195 / 8%), transparent 60%);
+  /* Title shimmer: darkened stops so it stays legible on the aqua wash. */
+  --gradient-text-brand: linear-gradient(
+    100deg,
+    oklch(0.42 0.11 221),
+    oklch(0.45 0.11 221),
+    oklch(0.55 0.1 205),
+    oklch(0.42 0.11 221)
+  );
+  --gradient-hero: radial-gradient(
+      120% 80% at 0% 0%,
+      oklch(0.805 0.073 199.1 / 55%),
+      transparent 62%
+    ),
+    radial-gradient(90% 70% at 100% 0%, oklch(0.88 0.07 193 / 40%), transparent 62%);
+  --gradient-page: radial-gradient(
+    80% 40% at 50% 0%,
+    oklch(0.82 0.075 199 / 55%),
+    transparent 70%
+  );
+  --shadow-glow: 0 8px 24px -12px oklch(0.45 0.11 221 / 40%);
+  --shadow-card: 0 1px 0 0 oklch(1 0 0 / 70%) inset, 0 10px 26px -18px oklch(0.23 0.028 208 / 45%);
+
+  --chart-1: var(--primary-ink);
+  --chart-2: var(--long);
+  --chart-3: var(--short);
+  --chart-4: var(--warning);
+  --chart-5: oklch(0.62 0.1 218);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary-ink);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}
+
+/* ── DARK (opt-in from Cài đặt) ──────────────────────────────────────────────── */
+.dark {
+  --background: oklch(0.155 0.016 215);
+  --foreground: oklch(0.965 0.004 215);
+  --card: oklch(0.195 0.018 215);
+  --card-foreground: var(--foreground);
+  --surface: oklch(0.175 0.017 215);
+  --surface-2: oklch(0.235 0.02 215);
+  /* Selected tile on dark: one step ABOVE the page in lightness (lighter = chosen), 1.21:1
+     against `--background` with `--foreground` at 14.6:1 on top of it. */
+  --selected: oklch(0.245 0.024 215);
+  --popover: oklch(0.215 0.019 215);
+  --popover-foreground: var(--foreground);
+
+  /* On a dark surface the brand fill is already readable as text, so ink = primary. */
+  --primary: oklch(0.805 0.073 199.1);
+  --primary-ink: oklch(0.805 0.073 199.1);
+  --primary-glow: oklch(0.87 0.098 193);
+  --primary-foreground: oklch(0.17 0.03 205);
+  --secondary: oklch(0.26 0.022 215);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.25 0.02 215);
+  --muted-foreground: oklch(0.7 0.02 215);
+  --subtle-foreground: oklch(0.55 0.02 215);
+  --accent: oklch(0.27 0.022 215);
+  --accent-foreground: var(--foreground);
+
+  --long: oklch(0.77 0.17 158);
+  --short: oklch(0.68 0.2 22);
+  --warning: oklch(0.83 0.15 80);
+  --success: var(--long);
+  --scan: oklch(0.88 0.12 95);
+  --pending: oklch(0.76 0.15 55);
+  --locked: oklch(0.74 0.13 300);
+  --destructive: var(--short);
+  --destructive-foreground: oklch(0.98 0 0);
+
+  --border: oklch(1 0 0 / 7%);
+  --border-strong: oklch(1 0 0 / 13%);
+  --input: oklch(1 0 0 / 12%);
+  --ring: oklch(0.805 0.073 199.1 / 60%);
+  /* Same idea on dark: a deeper black veil (60 %) so the page behind dims but stays legible,
+     and the lighter `--popover` panel still floats clearly above it. */
+  --overlay: oklch(0 0 0 / 60%);
+
+  --gradient-brand: linear-gradient(95deg, oklch(0.74 0.095 218), oklch(0.845 0.085 193));
+  /* Dark surfaces already read as one sheet; only a whisper of brand is needed here. */
+  --gradient-card: radial-gradient(
+    120% 100% at 0% 0%,
+    oklch(0.805 0.073 199.1 / 10%),
+    transparent 60%
+  );
+  --gradient-text-brand: linear-gradient(
+    100deg,
+    oklch(0.74 0.095 218),
+    oklch(0.845 0.085 193),
+    oklch(0.94 0.045 195),
+    oklch(0.74 0.095 218)
+  );
+  --gradient-hero: radial-gradient(
+      120% 80% at 0% 0%,
+      oklch(0.805 0.073 199.1 / 14%),
+      transparent 60%
+    ),
+    radial-gradient(90% 70% at 100% 0%, oklch(0.87 0.098 193 / 8%), transparent 60%);
+  --gradient-page: radial-gradient(
+    80% 40% at 50% 0%,
+    oklch(0.32 0.045 215 / 35%),
+    transparent 70%
+  );
+  --shadow-glow: 0 8px 24px -10px oklch(0.805 0.073 199.1 / 55%);
+  --shadow-card: 0 1px 0 0 oklch(1 0 0 / 4%) inset, 0 12px 32px -18px oklch(0 0 0 / 70%);
+
+  --chart-1: var(--primary);
+  --chart-2: var(--long);
+  --chart-3: var(--short);
+  --chart-4: var(--warning);
+  --chart-5: oklch(0.74 0.095 218);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    color-scheme: light;
+    touch-action: pan-x pan-y;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-background);
+    touch-action: pan-x pan-y;
+    background-image: var(--gradient-page);
+    background-repeat: no-repeat;
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+@utility eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted-foreground);
+}
+
+@utility bg-gradient-brand {
+  background-image: var(--gradient-brand);
+}
+
+@utility bg-gradient-hero {
+  background-image: var(--gradient-hero);
+}
+
+/* Shared card blend — every white panel uses this so they all match the balance card. */
+@utility bg-gradient-card {
+  background-image: var(--gradient-card);
+}
+
+@utility text-gradient-brand {
+  background-image: var(--gradient-text-brand);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: text-shimmer 6s linear infinite;
+  filter: drop-shadow(0 0 14px oklch(0.805 0.073 199.1 / 35%));
+}
+
+@keyframes text-shimmer {
+  to {
+    background-position: -250% 0;
+  }
+}
+
+@utility shadow-glow {
+  box-shadow: var(--shadow-glow);
+}
+
+@utility shadow-card {
+  box-shadow: var(--shadow-card);
+}
+
+/* The popup scrim: dim the page AND soften what is left, so the opaque panel above it reads as a
+   floating layer rather than a second page. The blur is what sells "nổi" — a flat dim alone just
+   looks like the lights were turned down. Kept off `backdrop-filter` where unsupported: the dim
+   still works on its own. */
+@utility backdrop-scrim {
+  -webkit-backdrop-filter: blur(3px) saturate(60%);
+  backdrop-filter: blur(3px) saturate(60%);
+}
+
+@utility pt-safe {
+  padding-top: max(env(safe-area-inset-top), 1.25rem);
+}
+
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
+
+@utility live-dot {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: currentColor;
+    animation: live-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+}
+
+@keyframes live-ping {
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+/* Stable Telegram drawer sizing avoids dvh recalculation during keyboard animation. */
+body.drawer-open {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.telegram-drawer-scroll {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Pause background animations and remove expensive filters to free GPU for iOS. */
+body.drawer-open *,
+body.drawer-open *::before,
+body.drawer-open *::after {
+  animation-play-state: paused !important;
+}
+body.drawer-open .text-gradient-brand {
+  filter: none !important;
+}
+body.drawer-open .shadow-glow,
+body.drawer-open .shadow-card {
+  box-shadow: none !important;
+}
+
+/* Follow the visible viewport immediately; a second animation lags behind the keyboard. */
+.telegram-sheet {
+  overflow: hidden;
+}
+
+/* Hide native scrollbars (Telegram Web shows bright default bars). */
+html, body, * { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+.typing-dot {
+  animation: typing-bounce 1s ease-in-out infinite;
+}
+@keyframes typing-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: .4; }
+  30% { transform: translateY(-5px); opacity:1; }
+}
+
+/* ── Footer tab feedback ──────────────────────────────────────────────────────
+   No bubble/highlight box: the active tab is shown by its COLOUR (handled in the component),
+   and switching tabs plays a short press-pop on the icon + label. The page CONTENT never
+   animates. */
+.nav-icon-pop {
+  animation: nav-icon-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes nav-icon-pop {
+  0%   { transform: translateY(3px) scale(0.7); }
+  55%  { transform: translateY(-4px) scale(1.22); }
+  80%  { transform: translateY(0) scale(0.97); }
+  100% { transform: translateY(0) scale(1); }
+}
+/* The label lifts a hair so the whole tab reads as "chosen". */
+.nav-label-pop {
+  animation: nav-label-pop 380ms cubic-bezier(0.22, 0.9, 0.24, 1.02);
+}
+@keyframes nav-label-pop {
+  0%   { transform: translateY(1px); opacity: 0.4; }
+  60%  { transform: translateY(-1px); opacity: 1; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-icon-pop,
+  .nav-label-pop { animation: none; opacity: 1; }
+}

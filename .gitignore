@@ -1,0 +1,25 @@
+.coverage
+htmlcov/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.commandcode/
+.env
+*.db
+.env.bak.*
+.deploy.env
+# Secrets files the provisioning scripts accept as `--env-file` (never commit).
+.env.local
+*.seed.env
+miniapp/.output/
+miniapp/.wrangler/
+miniapp/node_modules/
+miniapp/package-lock.json
+miniapp/_headers
+
+# Python virtualenv (never commit)
+.venv/
+venv/
+
+# TypeScript build info
+*.tsbuildinfo

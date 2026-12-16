@@ -1,0 +1,35 @@
+[Unit]
+Description=Teopard Telegram Bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=teopard
+Group=teopard
+WorkingDirectory=/opt/teopard_bot
+EnvironmentFile=/opt/teopard_bot/.env
+Environment="DATA_ENCRYPTION_KEY_FILE=/etc/teopard_bot/data_encryption_key"
+ExecStart=/opt/teopard_bot/.venv/bin/python /opt/teopard_bot/bot.py
+Restart=always
+RestartSec=10
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/teopard_bot /data
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictRealtime=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

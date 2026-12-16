@@ -1,0 +1,48 @@
+[Unit]
+# Teopard Mini App UI — TanStack Start / Vite + nitro `.output` server, produced
+# locally by `cd miniapp && npm i && npm run build` and uploaded by
+# `scripts/deploy.sh fe`. The VPS never builds the UI (1 vCPU / 1 GB).
+#
+# Serves the SPA on loopback only; nginx (ops/teopard-miniapp.nginx) is the
+# public entry point:
+#   location /      → 127.0.0.1:3000   ← THIS unit
+#   location /api/  → 127.0.0.1:8787   ← teopard-bot.service (bot API)
+Description=Teopard Mini App UI (nitro .output on 127.0.0.1:3000)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=teopard
+Group=teopard
+WorkingDirectory=/opt/teopard-bot-ui
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOST=127.0.0.1
+Environment=NITRO_PORT=3000
+Environment=NITRO_HOST=127.0.0.1
+# bun runs the nitro node-server bundle. If bun was installed per-user
+# (~/.bun/bin/bun) instead of system-wide, point ExecStart at that path.
+ExecStart=/usr/local/bin/bun /opt/teopard-bot-ui/.output/server/index.mjs
+Restart=always
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/teopard-bot-ui
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictRealtime=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

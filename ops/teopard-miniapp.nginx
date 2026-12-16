@@ -1,0 +1,176 @@
+# Teopard Mini App — reverse proxy in front of api/server.py (127.0.0.1:3000).
+#
+# This file is the ONLY public entry point: the Python server binds to loopback and
+# trusts X-Real-IP for nothing but rate limiting, so every hardening directive here
+# is what actually faces the Telegram WebView.
+#
+# NOTE ON X-Frame-Options: deliberately ABSENT. The Mini App is *inside* a Telegram
+# iframe, so `X-Frame-Options: SAMEORIGIN|DENY` would break it outright, and
+# `ALLOW-FROM` is dead in every current browser. Framing is restricted with the CSP
+# `frame-ancestors` directive below (the modern, multi-origin replacement). If you
+# ever add X-Frame-Options back, the Mini App stops loading in Telegram.
+
+limit_req_zone $binary_remote_addr zone=teopard_general:10m rate=30r/s;
+limit_conn_zone $binary_remote_addr zone=teopard_conn:10m;
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name 174-138-24-111.nip.io;
+
+    server_tokens off;
+
+    # `^~` so the dotfile deny-regex below can never swallow the ACME challenge
+    # and break certificate renewal.
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/html;
+        default_type "text/plain";
+    }
+
+    # Same deny rules as the TLS block: an HTTP request for a secret file must be
+    # refused here too, not redirected into the app.
+    location ~ /\.(?!well-known) {
+        deny all;
+        access_log off;
+        log_not_found off;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name 174-138-24-111.nip.io;
+
+    ssl_certificate /etc/letsencrypt/live/174-138-24-111.nip.io/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/174-138-24-111.nip.io/privkey.pem;
+    # TLS 1.0/1.1 are refused by every current Telegram client anyway; pinning the
+    # floor in the config keeps an old OpenSSL default from re-enabling them.
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers "ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305";
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    server_tokens off;
+    limit_req_status 429;
+
+    client_max_body_size 32k;
+    client_body_timeout 10s;
+    keepalive_timeout 15s;
+
+    # 1 year, subdomains included. Only on the TLS block: sending HSTS over plain
+    # HTTP is ignored by browsers and wrong by definition.
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Content-Security-Policy "frame-ancestors https://web.telegram.org https://webk.telegram.org https://webz.telegram.org https://*.telegram.org https://telegram.org https://*.t.me;" always;
+    add_header Referrer-Policy no-referrer always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+
+    # The app's own HTML is small; the JS/CSS bundles are not. Compress at the edge
+    # (nothing below compresses, so there is no double-encoding).
+    gzip on;
+    gzip_proxied any;
+    gzip_min_length 1024;
+    gzip_comp_level 6;
+    gzip_vary on;
+    gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+
+    # The Python BaseHTTPRequestHandler advertises "BaseHTTP/0.6 Python/3.11" in
+    # Server: — a free version fingerprint. `server_tokens off` only hides nginx's.
+    proxy_hide_header Server;
+
+    location = /healthz {
+        access_log off;
+        limit_req zone=teopard_general burst=10 nodelay;
+        limit_conn teopard_conn 20;
+        proxy_pass http://127.0.0.1:3000;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 10s;
+        proxy_send_timeout 10s;
+    }
+
+    # Secrets that must never be downloadable even if a root/alias is added to this
+    # server later: dotfiles (.env, .git/…), databases and keys.
+    location ~ /\.(?!well-known) {
+        deny all;
+        access_log off;
+        log_not_found off;
+    }
+
+    location ~* \.(?:env|db|sqlite|sqlite3|bak|old|swp|log|pem|key|crt|ini)$ {
+        deny all;
+        access_log off;
+        log_not_found off;
+    }
+
+    # No directory listing is configured anywhere: autoindex stays off (default).
+    autoindex off;
+
+    # Hashed bundles: the Bun server already sends `Cache-Control: public, max-age=31536000,
+    # immutable` for these, and the filename changes whenever the content does, so nginx adds
+    # nothing here. Only the HTML below needs a policy.
+    location /assets/ {
+        limit_req zone=teopard_general burst=60 nodelay;
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Upgrade "";
+        proxy_set_header Connection "";
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 35s;
+    }
+
+    # Bot API (python) listens on 127.0.0.1:8787; the UI (bun) serves everything else on :3000.
+    location /api/ {
+        limit_req zone=teopard_general burst=60 nodelay;
+        proxy_pass http://127.0.0.1:8787;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+    }
+
+    location / {
+        limit_req zone=teopard_general burst=60 nodelay;
+        limit_conn teopard_conn 20;
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Host $host;
+        # The Mini App never uses websockets; dropping the upgrade header keeps a
+        # client from pinning a worker thread with an idle connection.
+        proxy_set_header Upgrade "";
+        proxy_set_header Connection "";
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 35s;
+        proxy_send_timeout 10s;
+        proxy_request_buffering on;
+        # The HTML is the ONLY unhashed entry point: it names the current bundle. If a WebView
+        # caches it, the app keeps loading last deploy's CSS/JS forever (a shipped colour or
+        # layout change looks like nothing happened). Content-hashed /assets/ stay immutable.
+        #
+        # NOTE: nginx does NOT inherit `add_header` from the server block once a location
+        # declares one of its own — so every server-level header must be repeated here or it
+        # silently disappears (CSP frame-ancestors missing = the Telegram framing guard is
+        # gone). Keep this list in sync with the server block above.
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Content-Security-Policy "frame-ancestors https://web.telegram.org https://webk.telegram.org https://webz.telegram.org https://*.telegram.org https://telegram.org https://*.t.me;" always;
+        add_header Referrer-Policy no-referrer always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+    }
+}
